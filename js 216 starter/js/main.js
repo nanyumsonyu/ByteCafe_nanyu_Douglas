@@ -42,7 +42,7 @@ if (isOpen(now.getDay(), now.getHours())) {
 let menu = menuData;           // PART 8: change to  let menu = [];
 let category = 'all';          // the active filter button
 let searchText = '';           // what is typed in the search box
-let order = [];                // PART 6: change to  let order = loadOrder();
+let order = loadOrder();       // PART 6: change to  let order = loadOrder();
 
 // ---------------------------------------------------------------------
 // PART 4 – Render the menu: create one table row per item
@@ -83,7 +83,7 @@ function createRow(item) {
 
 // 4b. Empty the table body, then add one row per visible item
 function renderMenu() {
-  const visible = menu;        // PART 5: filter by category and search text
+  const visible = searchItems(filterByCategory(menu, category), searchText);        // PART 5: filter by category and search text
 
   // TODO 4b
   menuBody.replaceChildren(); // remove the old rows
@@ -93,44 +93,6 @@ function renderMenu() {
   }
 
   // TODO 5c: update menuStatus ("Showing 4 of 12 items" / "No items match your search.")
-}
-
-// ---------------------------------------------------------------------
-// PART 5 – Events: filter buttons and the search box
-// ---------------------------------------------------------------------
-// 5a. Filter buttons (one listener on .filters)
-
-<<<<<<< HEAD
-const filters = document.querySelector('.filters');
-
-filters.addEventListener('click',(event)=>{
-  const button = event.target.closest('.filter');
-  if(!button) return;
-
-  category= button.dataset.ca;
-  for (const b of filters.querySelectorAll('.filter')){
-    b.classList.toggle('is-active',b===button);
-  }
-  renderMenu();
-})
-=======
->>>>>>> 3b8af58 (Modify main.js)
-
-// 5b. Search box ("input" event)
-document.querySelector('#search').addEventListener('input', (event) => {
-  searchText = event.target.value;
-  renderMenu();
-});
- 
-// 5c – change renderMenu(): the first line and the status at the end
-function renderMenu() {
-  const visible = searchItems(filterByCategory(menu, category), searchText);
- 
-  menuBody.replaceChildren();
-  for (const item of visible) {
-    menuBody.append(createRow(item));
-  }
- 
   if (visible.length === 0) {
     menuStatus.textContent = 'No items match your search.';
   } else {
@@ -138,7 +100,27 @@ function renderMenu() {
   }
 }
 
+// ---------------------------------------------------------------------
+// PART 5 – Events: filter buttons and the search box
+// ---------------------------------------------------------------------
+// 5a. Filter buttons (one listener on .filters)
+const filters = document.querySelector('.filters');
 
+filters.addEventListener('click', (event) => {
+  const button = event.target.closest('.filter');
+  if (!button) return; // clicked between the buttons
+  category = button.dataset.category;
+  for (const b of filters.querySelectorAll('.filter')) {
+    b.classList.toggle('is-active', b === button);
+  }
+  renderMenu();
+});
+
+// 5b. Search box ("input" event)
+document.querySelector('#search').addEventListener('input', (event) => {
+  searchText = event.target.value;
+  renderMenu();
+});
 
 
 // ---------------------------------------------------------------------
@@ -148,6 +130,99 @@ const orderList = document.querySelector('#order-list');
 const orderEmpty = document.querySelector('#order-empty');
 
 // 6a. ONE click listener on menuBody for every Add button
+menuBody.addEventListener('click', (event) => {
+  const button = event.target.closest('.add-btn');
+  if (!button) return;
+  const id = Number(button.dataset.id); // data-* values are strings
+  const item = menu.find((m) => m.id === id);
+  order = addToOrder(order, item);
+  saveOrder();
+  renderOrder();
+});
+
+// 6b. Draw the order (given – read it carefully, you will be asked about it)
+function renderOrder() {
+  orderList.innerHTML = '';
+  for (const line of order) {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <span class="item-name"></span>
+      <span class="qty">× ${line.qty}</span>
+      <span class="line-price">${formatPrice(line.price * line.qty)}</span>
+      <button type="button" class="remove-btn" data-id="${line.id}" aria-label="Remove">×</button>`;
+    li.querySelector('.item-name').textContent = line.name;   // text, never HTML
+    orderList.append(li);
+  }
+
+  orderEmpty.hidden = order.length > 0;
+  document.querySelector('#order-total').textContent = formatPrice(orderTotal(order));
+  document.querySelector('#order-count').textContent = countItems(order);
+}
+
+// 6c. Remove buttons (delegation on orderList) and the "Clear order" button
+orderList.addEventListener('click', (event) => {
+  const button = event.target.closest('.remove-btn');
+  if (!button) return;
+  order = removeFromOrder(order, Number(button.dataset.id));
+  saveOrder();
+  renderOrder();
+});
+
+document.querySelector('#clear-order').addEventListener('click', () => {
+  order = [];
+  saveOrder();
+  renderOrder();
+});
+
+// 6d. saveOrder() and loadOrder() with localStorage
+function saveOrder() {
+  localStorage.setItem('byteCafeOrder', JSON.stringify(order));
+}
+
+function loadOrder() {
+  const saved = localStorage.getItem('byteCafeOrder');
+  return saved ? JSON.parse(saved) : [];
+}
 
 
-// 6b. Draw the order (given – read it
+// ---------------------------------------------------------------------
+// PART 7 – Form validation with the Constraint Validation API
+// ---------------------------------------------------------------------
+const form = document.querySelector('#booking-form');
+const result = document.querySelector('#booking-result');
+
+// 7a. Turn off the browser's own bubbles: we show our own messages
+
+
+// 7b. messageFor(input): return a message for the first problem, or ''
+function messageFor(input) {
+  const v = input.validity;
+  if (v.valueMissing) return 'Please fill in this field.';
+  // TODO 7b: typeMismatch, tooShort, rangeUnderflow / rangeOverflow, customError
+  return '';
+}
+
+// 7c. checkField(input): show the message under the field; return true if valid
+
+
+// 7d. Check each input when the user leaves it ("blur")
+
+
+// 7e. Character counter for the message box
+
+
+// 7f. On submit: stop the page reloading, check every field, show the result
+
+
+
+// ---------------------------------------------------------------------
+// PART 8 – Load the menu with fetch() and async/await
+// ---------------------------------------------------------------------
+// 8a. async function loadMenu() { … }
+
+
+// ---------------------------------------------------------------------
+// Start the page
+// ---------------------------------------------------------------------
+renderMenu();                  // PART 8: replace with loadMenu();
+renderOrder();
